@@ -16,3 +16,15 @@
 | MEMO-010 | File I/O, indexing, dan pencarian tidak berjalan di UI thread; UI tetap merespons saat vault besar di-index. | unit/Tester: index 5.000 file sintetis, input tetap diproses selama indexing |
 | MEMO-011 | Membuka lalu menyimpan catatan tanpa edit tidak mengubah byte file (line ending CRLF/LF, BOM, trailing newline dipertahankan). | property: round-trip open→save = byte-identik |
 | MEMO-012 | Index (link, tag, heading) konsisten dengan isi disk setelah setiap perubahan, baik dari Memo maupun dari luar. | integration: ubah file dari luar → index diperbarui dalam batas waktu wajar |
+
+## Graph view (dikonfirmasi owner 30 Nov 2026)
+
+| ID | Aturan | Cara cek |
+|---|---|---|
+| GRAPH-001 | Ada garis antara dua catatan tepat ketika salah satu punya link yang ter-resolve ke yang lain (sama dengan backlinks, MEMO-006); satu garis per pasangan. | property test: edge set = pasangan tak berarah dari forward links |
+| GRAPH-002 | Local graph depth N berisi tepat node yang jaraknya ≤ N dari catatan aktif (mengikuti link dua arah). | unit: BFS pada vault contoh |
+| GRAPH-003 | Perhitungan layout tidak berjalan di UI thread dan berhenti sendiri (energi di bawah ambang atau batas iterasi). | unit/Tester: 5.000 node, frame tetap diproses; simulasi selesai |
+| GRAPH-004 | Perubahan index (edit, rename, hapus, perubahan dari luar) memperbarui node/garis; node yang tetap ada mempertahankan posisinya. | unit: update graph, posisi node lama tidak berubah |
+| GRAPH-005 | Graph tidak menulis apa pun ke vault (posisi tidak disimpan di vault). | integration: vault byte-identik setelah membuka/menggeser graph |
+| GRAPH-007 | Node hantu/tag/yatim tampil persis sesuai pengaturan: mematikan satu jenis menghilangkan semua node jenis itu beserta garisnya, tanpa mengubah node catatan. | unit: build graph dengan tiap kombinasi toggle |
+| GRAPH-006 | Klik node membuka catatan yang benar (path node = catatan yang dibuka). | Tester: klik node → tab aktif = path node |
