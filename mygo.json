@@ -1,0 +1,11 @@
+{
+  "name": "Memo",
+  "identifier": "dev.braincore.memo",
+  "version": "0.1.0",
+  "icon": "resources/icon.png",
+  "out": "build",
+  "linux": {
+    "categories": ["Office", "TextEditor"],
+    "command": "memo"
+  }
+}
