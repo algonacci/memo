@@ -118,10 +118,7 @@ type app struct {
 }
 
 func newApp(h host, store *prefsStore, p prefs) *app {
-	a := &app{host: h, store: store, prefs: p, open: map[string]bool{}, mode: p.Mode, left: !p.HideLeft, right: !p.HideRight, side: sideFiles}
-	if a.mode == "" {
-		a.mode = modeEdit
-	}
+	a := &app{host: h, store: store, prefs: p, open: map[string]bool{}, mode: modePreview, left: !p.HideLeft, right: !p.HideRight, side: sideFiles}
 	return a
 }
 

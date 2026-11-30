@@ -17,7 +17,6 @@ const (
 // them goes in a vault (MEMO-002).
 type prefs struct {
 	Theme     string              `json:"theme"`
-	Mode      string              `json:"mode"`
 	HideLeft  bool                `json:"hideLeft"`
 	HideRight bool                `json:"hideRight"`
 	Recent    []string            `json:"recent"` // vault roots, latest first
@@ -59,11 +58,6 @@ func normalizePrefs(p prefs) prefs {
 	default:
 		p.Theme = themeSystem
 	}
-	switch p.Mode {
-	case modeEdit, modePreview, modeSplit:
-	default:
-		p.Mode = modeEdit
-	}
 	return p
 }
 
@@ -104,7 +98,6 @@ func (a *app) savePrefs() {
 	if a.store == nil {
 		return
 	}
-	a.prefs.Mode = a.mode
 	a.prefs.HideLeft, a.prefs.HideRight = !a.left, !a.right
 	data, err := json.MarshalIndent(a.prefs, "", "  ")
 	if err != nil {

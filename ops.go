@@ -54,6 +54,10 @@ func (a *app) createNote(rel, content string) {
 		}
 	}
 	a.ix.Set(vault.NoteFrom(e, b))
+	// A new note is for writing: preview would show it empty.
+	if a.mode == modePreview {
+		a.mode = modeEdit
+	}
 	a.openNote(rel, true)
 }
 

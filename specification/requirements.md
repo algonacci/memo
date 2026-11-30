@@ -72,6 +72,8 @@ Lihat [invariants.md](invariants.md): MEMO-001 s/d MEMO-012.
 1. Graph view: **tidak** di v1 (kandidat v2).
 2. Editor: mode source (`ui/editor` MyGo) + preview Markdown native, bisa
    toggle atau split edit|preview. Bukan live-preview inline.
+   Owner 30 Nov: app selalu dibuka di mode **preview** (jarang edit);
+   catatan baru (Ctrl+N, daily, link ke catatan belum ada) pindah ke edit.
 3. Catatan baru dari link yang belum ada: dibuat di **root vault**.
 4. Daily notes masuk v1: Ctrl/Cmd+D buka/buat `YYYY-MM-DD.md` di root vault.
 5. Gambar `![[gambar.png]]` dan `![](path)` **ditampilkan** di preview v1;
