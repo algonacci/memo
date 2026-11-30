@@ -31,6 +31,7 @@ func (a *app) commands() []command {
 		{"new", "New note", keyHint("N"), hasVault, func() { a.newNoteIn(a.targetDir()) }},
 		{"daily", "Open today's daily note", keyHint("D"), hasVault, a.dailyNote},
 		{"search", "Search in all notes", keyHint("Shift+F"), hasVault, a.showSearch},
+		{"graph", "Open / close graph view", keyHint("G"), hasVault, a.toggleGraph},
 		{"toggle", "Toggle edit / preview", keyHint("E"), hasDoc, a.toggleMode},
 		{"split", "Edit and preview side by side", "", hasDoc, func() { a.setMode(modeSplit) }},
 		{"left", "Toggle left sidebar", keyHint("\\"), hasVault, func() { a.left = !a.left; a.savePrefs() }},
@@ -72,6 +73,7 @@ func (a *app) shortcuts(c *ui.Context) {
 	bind(ui.Cmd, ui.KeyD, "daily")
 	bind(ui.Cmd|ui.Shift, ui.KeyF, "search")
 	bind(ui.Cmd, ui.KeyE, "toggle")
+	bind(ui.Cmd, ui.KeyG, "graph")
 	bind(ui.Cmd, ui.KeyBackslash, "left")
 	bind(ui.Cmd|ui.Shift, ui.KeyBackslash, "right")
 	bind(ui.Cmd, ui.KeyW, "close")

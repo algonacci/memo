@@ -36,7 +36,9 @@ type Index struct {
 	back    map[string][]Backlink
 	unres   map[string][]Backlink // lower(target) → links resolving nowhere
 	tags    map[string][]string   // lower(tag) → paths
-	tagName map[string]string     // lower(tag) → first spelling
+	// Version changes on every Relink, for views built from the index.
+	Version uint64
+	tagName map[string]string // lower(tag) → first spelling
 }
 
 func NewIndex() *Index {
@@ -122,6 +124,7 @@ func (ix *Index) Remove(p string) {
 // Relink rebuilds the name tables, backlinks, unresolved links and tags
 // from the notes (MEMO-006, MEMO-012).
 func (ix *Index) Relink() {
+	ix.Version++
 	ix.byName = map[string][]string{}
 	ix.byAlias = map[string][]string{}
 	ix.back = map[string][]Backlink{}

@@ -113,12 +113,17 @@ type app struct {
 		open bool
 		path string
 	}
-	help   bool
-	focusE bool // give the active editor the keyboard next frame
+	help bool
+
+	graphOpen   bool
+	graphFilter string
+	fullGraph   *graphPane
+	mini        *graphPane
+	focusE      bool // give the active editor the keyboard next frame
 }
 
 func newApp(h host, store *prefsStore, p prefs) *app {
-	a := &app{host: h, store: store, prefs: p, open: map[string]bool{}, mode: modePreview, left: !p.HideLeft, right: !p.HideRight, side: sideFiles}
+	a := &app{host: h, store: store, prefs: p, open: map[string]bool{}, mode: modePreview, left: !p.HideLeft, right: !p.HideRight, side: sideFiles, fullGraph: newPane(), mini: newPane()}
 	return a
 }
 
@@ -152,6 +157,7 @@ func (a *app) openVault(dir string) {
 	a.v, a.ix, a.tabs, a.active, a.sel = v, vault.NewIndex(), nil, -1, ""
 	a.open = map[string]bool{}
 	a.search.query, a.search.hits = "", nil
+	a.graphOpen, a.fullGraph, a.mini = false, newPane(), newPane()
 	a.indexing = true
 	a.message = "Indexing " + path.Base(strings.ReplaceAll(v.Root, `\`, "/")) + "…"
 	a.prefs.addRecent(v.Root)

@@ -76,6 +76,7 @@ func (a *app) titlebar(c *ui.Context, p pal) {
 			iconButton(c, p, icSplit, "Edit and preview", a.mode == modeSplit, func() { a.setMode(modeSplit) })
 			iconButton(c, p, icEye, "Preview ("+keyHint("E")+")", a.mode == modePreview, func() { a.setMode(modePreview) })
 			ui.Box(c).Width(8)
+			iconButton(c, p, icGraph, "Graph view ("+keyHint("G")+")", a.graphOpen, a.toggleGraph)
 			iconButton(c, p, icRight, "Toggle right sidebar", a.right, func() { a.right = !a.right; a.savePrefs() })
 		})
 	})
@@ -439,6 +440,10 @@ func (a *app) noteLink(c *ui.Context, p pal, n string, indent float32) {
 // ---- workspace ----
 
 func (a *app) workspace(c *ui.Context, p pal) {
+	if a.graphOpen {
+		a.graphView(c, p)
+		return
+	}
 	a.tabStrip(c, p)
 	d := a.cur()
 	if d == nil {
@@ -587,6 +592,10 @@ func (a *app) rightPanel(c *ui.Context, p pal) {
 					}).Children(func() {
 						ui.Text(c, snippet).FontSize(12).TextColor(p.muted).Wrap().MaxLines(3).MinWidth(0)
 					})
+				}
+				if !a.prefs.Graph.HideMini {
+					ui.Box(c).Height(14)
+					a.miniGraph(c, p, d.path)
 				}
 				ui.Box(c).Height(14)
 				heads := vault.Parse(d.buf.String()).Headings

@@ -21,6 +21,7 @@ type prefs struct {
 	HideRight bool                `json:"hideRight"`
 	Recent    []string            `json:"recent"` // vault roots, latest first
 	Tabs      map[string][]string `json:"tabs"`   // root → open notes
+	Graph     graphPrefs          `json:"graph"`
 }
 
 func (p *prefs) addRecent(root string) {

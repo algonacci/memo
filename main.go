@@ -116,6 +116,7 @@ func (a *app) menu() *mygo.Menu {
 		{Label: "View", Submenu: []*mygo.MenuItem{
 			{Label: "Command Palette…", Accelerator: "CmdOrCtrl+P", Click: func(*mygo.MenuItem, *mygo.Window) { a.host.Update(a.openPalette) }},
 			item("Toggle Edit / Preview", "CmdOrCtrl+E", "toggle"),
+			item("Graph View", "CmdOrCtrl+G", "graph"),
 			item("Search in All Notes", "CmdOrCtrl+Shift+F", "search"),
 			item("Keyboard Shortcuts", "CmdOrCtrl+/", "help"),
 		}},

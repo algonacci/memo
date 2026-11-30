@@ -205,6 +205,7 @@ func (a *app) setupEditor(d *doc) {
 		{Mods: ui.Cmd, Key: ui.KeyP, Command: editor.NoCommand},
 		{Mods: ui.Cmd, Key: ui.KeyD, Command: editor.NoCommand},
 		{Mods: ui.Cmd, Key: ui.KeyE, Command: editor.NoCommand},
+		{Mods: ui.Cmd, Key: ui.KeyG, Command: editor.NoCommand},
 		{Mods: ui.Cmd, Key: ui.KeyN, Command: editor.NoCommand},
 		{Mods: ui.Cmd, Key: ui.KeyW, Command: editor.NoCommand},
 	}

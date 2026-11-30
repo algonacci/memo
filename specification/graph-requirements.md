@@ -49,7 +49,7 @@ dari situ. Digambar native (MyGo `ui.Painter`), tanpa webview.
 
 ## Aturan
 
-GRAPH-001 s/d GRAPH-006 di [invariants.md](invariants.md).
+GRAPH-001 s/d GRAPH-007 di [invariants.md](invariants.md).
 
 ## Keputusan (owner, 30 Nov 2026)
 

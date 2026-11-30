@@ -11,13 +11,19 @@ yang sama tetap bisa dibuka di Obsidian. Scope dan aturan: lihat
 - File tree: catatan dan folder baru, rename, hapus (ke Recycle Bin/Trash).
 - Tab editor Markdown (`ui/editor`) dengan simpan otomatis; heading tampil
   lebih besar.
-- Mode Edit / Preview / Split (`Ctrl/Cmd+E` ganti edit↔preview).
+- Selalu dibuka di mode **Preview**; Edit / Split lewat tombol atau
+  `Ctrl/Cmd+E`. Catatan baru langsung masuk mode edit.
 - `[[wikilink]]` dengan saran nama catatan saat mengetik `[[`;
   `[[Catatan#Heading|label]]`, `[[Catatan#^block]]`, `![[gambar.png]]`.
   Ctrl/Cmd+klik link di editor atau klik di preview untuk membuka;
   link ke catatan yang belum ada membuat catatan di root vault.
 - Rename catatan/folder memperbarui semua link yang menunjuk ke sana.
-- Panel kanan: backlinks dan outline.
+- Panel kanan: backlinks, graph lokal mini, outline.
+- Graph view (`Ctrl/Cmd+G`): global atau lokal (kedalaman 1–3), node
+  catatan / hantu (link ke catatan yang belum ada) / tag, zoom (scroll),
+  geser, drag node, hover menyorot tetangga, klik membuka catatan, filter
+  nama. Pengaturan ⚙: tampilkan hantu, tag, yatim, kedalaman lokal, dan
+  mini graph di panel kanan (disimpan di setting Memo, bukan di vault).
 - Panel tag (`#tag` dan `tags:` di frontmatter); `aliases:` ikut dipakai
   untuk resolusi link.
 - Quick switcher (`Ctrl/Cmd+O`), cari di semua catatan (`Ctrl/Cmd+Shift+F`),
@@ -38,6 +44,7 @@ sendiri disimpan di folder config user, bukan di vault.
 | Ctrl/Cmd+N | Catatan baru |
 | Ctrl/Cmd+D | Daily note `YYYY-MM-DD.md` |
 | Ctrl/Cmd+E | Edit ↔ preview |
+| Ctrl/Cmd+G | Graph view |
 | Ctrl/Cmd+Shift+F | Cari di semua catatan |
 | Ctrl/Cmd+\\ / Ctrl/Cmd+Shift+\\ | Sidebar kiri / kanan |
 | Ctrl/Cmd+W | Tutup tab |
