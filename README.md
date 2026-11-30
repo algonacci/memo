@@ -1,0 +1,2 @@
+# memo
+ala-ala obsidian
