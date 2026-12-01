@@ -71,15 +71,16 @@ func main() {
 		a = newApp(d, store, p)
 		d.SetAppearance(p.Theme)
 		d.win = mygo.NewWindow(mygo.WindowOptions{
-			Title:          "Memo",
-			TitleBarStyle:  mygo.TitleBarHidden,
-			TitleBarHeight: 38,
-			Width:          1200,
-			Height:         780,
-			MinWidth:       640,
-			MinHeight:      420,
-			StateKey:       "main",
-			Content:        ui.View(a.view),
+			Title:                "Memo",
+			TitleBarStyle:        mygo.TitleBarHidden,
+			TitleBarHeight:       headerHeight,
+			TrafficLightPosition: trafficLights,
+			Width:                1200,
+			Height:               780,
+			MinWidth:             640,
+			MinHeight:            420,
+			StateKey:             "main",
+			Content:              ui.View(a.view),
 		})
 		d.win.OnClosed(a.shutdown)
 		a.fullScreen = d.win.ToggleFullScreen

@@ -35,10 +35,8 @@ func (a *app) view(c *ui.Context) {
 }
 
 func (a *app) titlebar(c *ui.Context, p pal) {
-	inset := c.TitleBar()
 	w, _ := c.Size()
-	ui.Row(c).Height(max(inset.Height, 38)).FillWidth().Padding(0, inset.Right+8, 0, inset.Left+10).Gap(4).
-		Background(p.bar).BorderWidth(0, 0, 1, 0).BorderColor(p.line).DragWindow().Children(func() {
+	header(c).Gap(4).Background(p.bar).BorderWidth(0, 0, 1, 0).BorderColor(p.line).Children(func() {
 		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
 			if a.v != nil {
 				iconButton(c, p, icLeft, "Toggle left sidebar", a.left, func() { a.left = !a.left; a.savePrefs() })
