@@ -48,7 +48,7 @@ func Open(root string) (*Vault, error) {
 // root or names a hidden entry.
 func Clean(rel string) (string, error) {
 	rel = strings.ReplaceAll(rel, `\`, "/")
-	if rel == "" || strings.HasPrefix(rel, "/") || filepath.IsAbs(rel) || filepath.VolumeName(rel) != "" {
+	if rel == "" || strings.HasPrefix(rel, "/") || filepath.IsAbs(rel) || filepath.VolumeName(rel) != "" || hasDrive(rel) {
 		return "", ErrOutside
 	}
 	for _, seg := range strings.Split(rel, "/") {
@@ -61,6 +61,12 @@ func Clean(rel string) (string, error) {
 		return "", ErrOutside
 	}
 	return c, nil
+}
+
+// hasDrive catches "C:/..." on every OS: VolumeName only sees it on
+// Windows, and a vault synced to Windows would read it as a drive path.
+func hasDrive(rel string) bool {
+	return len(rel) >= 2 && rel[1] == ':' && ('a' <= rel[0]|0x20 && rel[0]|0x20 <= 'z')
 }
 
 // Abs returns the absolute path of rel for writing. Every write, rename
