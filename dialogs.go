@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"path"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -46,6 +47,7 @@ func (a *app) commands() []command {
 		{"theme-system", "Theme: System", "", true, func() { a.setTheme(themeSystem) }},
 		{"theme-light", "Theme: Light", "", true, func() { a.setTheme(themeLight) }},
 		{"theme-dark", "Theme: Dark", "", true, func() { a.setTheme(themeDark) }},
+		{"fullscreen", "Enter or exit full screen", fullScreenHint(), a.fullScreen != nil, func() { a.fullScreen() }},
 		{"help", "Keyboard shortcuts", keyHint("/"), true, func() { a.help = true }},
 	}
 }
@@ -81,6 +83,10 @@ func (a *app) shortcuts(c *ui.Context) {
 	bind(ui.Ctrl|ui.Shift, ui.KeyTab, "prev")
 	bind(ui.Cmd, ui.KeySlash, "help")
 	bind(0, ui.KeyF2, "rename")
+	// On macOS the View menu's role has Control+Command+F.
+	if runtime.GOOS != "darwin" {
+		bind(0, ui.KeyF11, "fullscreen")
+	}
 	c.OnShortcut(ui.Cmd, ui.KeyP, a.openPalette)
 	c.OnShortcut(ui.Cmd, ui.KeyS, a.saveAll)
 }

@@ -51,6 +51,13 @@ var (
 	icCommand   = icon(`<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/>`)
 )
 
+func fullScreenHint() string {
+	if runtime.GOOS == "darwin" {
+		return "⌃⌘F"
+	}
+	return "F11"
+}
+
 func keyHint(k string) string {
 	if runtime.GOOS == "darwin" {
 		return "⌘" + k

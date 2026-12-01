@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -356,4 +357,26 @@ func TestLinkCompletions(t *testing.T) {
 func posEnd(d *doc) editor.Pos {
 	n := d.buf.LineCount() - 1
 	return editor.Pos{Line: n, Col: len(d.buf.Line(n))}
+}
+
+func TestFullScreenKeyAndHelp(t *testing.T) {
+	a, _, tt, _ := setup(t, map[string]string{"a.md": ""})
+	n := 0
+	a.fullScreen = func() { n++ }
+	tt.Key(0, ui.KeyF11)
+	want := 1
+	if runtime.GOOS == "darwin" {
+		want = 0 // the native menu's role has the key
+	}
+	if n != want {
+		t.Fatalf("F11 toggled full screen %d times, want %d", n, want)
+	}
+	a.run("fullscreen")
+	if n != want+1 {
+		t.Fatal("the fullscreen command did not toggle full screen")
+	}
+	tt.Key(ui.Cmd, ui.KeySlash)
+	if !tt.HasText("Enter or exit full screen") || !tt.HasText(fullScreenHint()) {
+		t.Fatal("help does not list full screen")
+	}
 }

@@ -82,6 +82,7 @@ func main() {
 			Content:        ui.View(a.view),
 		})
 		d.win.OnClosed(a.shutdown)
+		a.fullScreen = d.win.ToggleFullScreen
 		mygo.App.SetMenu(a.menu())
 		if len(p.Recent) > 0 {
 			if st, err := os.Stat(p.Recent[0]); err == nil && st.IsDir() {
@@ -119,6 +120,8 @@ func (a *app) menu() *mygo.Menu {
 			item("Graph View", "CmdOrCtrl+G", "graph"),
 			item("Search in All Notes", "CmdOrCtrl+Shift+F", "search"),
 			item("Keyboard Shortcuts", "CmdOrCtrl+/", "help"),
+			mygo.Separator(),
+			{Role: mygo.RoleToggleFullScreen},
 		}},
 		{Role: mygo.RoleWindowMenu},
 	})

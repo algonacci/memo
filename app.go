@@ -56,10 +56,12 @@ type doc struct {
 }
 
 type app struct {
-	host     host
-	prefs    prefs
-	store    *prefsStore
-	prefsVer uint64
+	// fullScreen enters or leaves full screen; main sets it.
+	fullScreen func()
+	host       host
+	prefs      prefs
+	store      *prefsStore
+	prefsVer   uint64
 
 	v                       *vault.Vault
 	ix                      *vault.Index
