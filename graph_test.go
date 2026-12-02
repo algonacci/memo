@@ -116,7 +116,9 @@ func TestGraphLocalAndToggles(t *testing.T) {
 	if strings.Join(noteEdges, ",") != strings.Join(edgeNames(notesOnly), ",") {
 		t.Errorf("toggles changed note edges")
 	}
-	local := func(c string, d int) string { return ids(ix.Graph(vault.GraphOptions{Ghosts: true, Center: c, Depth: d})) }
+	local := func(c string, d int) string {
+		return ids(ix.Graph(vault.GraphOptions{Ghosts: true, Center: c, Depth: d}))
+	}
 	if got := local("B.md", 1); got != "n:A.md n:B.md n:C.md" {
 		t.Errorf("B depth 1: %s", got)
 	}
