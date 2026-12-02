@@ -1,29 +1,78 @@
 package main
 
 import (
-	"runtime"
-
 	"github.com/egoist/mygo/ui"
 )
 
-// pal is the frame's palette, from the window's theme (light or dark).
+// Shared tokens (go-mygo-starter/specification/ui-baseline-requirements.md,
+// UI-008). Memo keeps its own colors; sizes and radii are the starter's.
+const (
+	radius         = 8   // buttons, inputs, rows
+	dialogRadius   = 12  //
+	controlHeight  = 32  // buttons and inputs
+	iconButtonSize = 28  //
+	fontSize       = 13  //
+	hintFontSize   = 12  //
+	dialogPad      = 20  //
+	confirmWidth   = 420 //
+	formWidth      = 520 // help, forms
+)
+
+// pal is the frame's palette, light or dark.
 type pal struct {
-	bg, panel, bar, line, text, muted, faint, accent, hover, sel, warn ui.Color
+	dark                                             bool
+	bg, panel, bar, line, text, muted, faint, accent ui.Color
+	accentText, hover, sel, warn, danger, dangerSoft ui.Color
+	backdrop                                         ui.Color
 }
 
-func palette(t *ui.Theme) pal {
-	if t.Dark {
+func paletteFor(dark bool) pal {
+	if dark {
 		return pal{
-			bg: ui.Hex("#1e1e1e"), panel: ui.Hex("#252525"), bar: ui.Hex("#2a2a2a"), line: ui.Hex("#363636"),
+			dark: true,
+			bg:   ui.Hex("#1e1e1e"), panel: ui.Hex("#252525"), bar: ui.Hex("#2a2a2a"), line: ui.Hex("#363636"),
 			text: ui.Hex("#dcddde"), muted: ui.Hex("#999999"), faint: ui.Hex("#6b6b6b"), accent: ui.Hex("#8b7cf6"),
-			hover: ui.RGBA(255, 255, 255, 0.06), sel: ui.RGBA(139, 124, 246, 0.22), warn: ui.Hex("#e5a50a"),
+			accentText: ui.Hex("#ffffff"),
+			hover:      ui.RGBA(255, 255, 255, 0.06), sel: ui.RGBA(139, 124, 246, 0.22), warn: ui.Hex("#e5a50a"),
+			danger: ui.Hex("#f2667a"), dangerSoft: ui.RGBA(242, 102, 122, 0.14),
+			backdrop: ui.RGBA(0, 0, 0, 0.5),
 		}
 	}
 	return pal{
 		bg: ui.Hex("#ffffff"), panel: ui.Hex("#f6f6f7"), bar: ui.Hex("#ececee"), line: ui.Hex("#e0e0e3"),
 		text: ui.Hex("#222222"), muted: ui.Hex("#6b6b6f"), faint: ui.Hex("#a0a0a5"), accent: ui.Hex("#705dcf"),
-		hover: ui.RGBA(0, 0, 0, 0.05), sel: ui.RGBA(112, 93, 207, 0.16), warn: ui.Hex("#b7791f"),
+		accentText: ui.Hex("#ffffff"),
+		hover:      ui.RGBA(0, 0, 0, 0.05), sel: ui.RGBA(112, 93, 207, 0.16), warn: ui.Hex("#b7791f"),
+		danger: ui.Hex("#c92f45"), dangerSoft: ui.RGBA(201, 47, 69, 0.1),
+		backdrop: ui.RGBA(0, 0, 0, 0.32),
 	}
+}
+
+// isDark resolves the stored choice; "system" follows the frame's theme,
+// which MyGo keeps in step with the desktop.
+func isDark(c *ui.Context, choice string) bool {
+	switch choice {
+	case themeLight:
+		return false
+	case themeDark:
+		return true
+	}
+	return c.Theme().Dark
+}
+
+// appTheme gives MyGo's own widgets (alerts, toasts, inputs, the palette,
+// focus rings) the same palette and tokens as Memo's.
+func appTheme(p pal) *ui.Theme {
+	t := *ui.LightTheme()
+	if p.dark {
+		t = *ui.DarkTheme()
+	}
+	t.Background, t.Surface = p.bg, p.panel
+	t.Border, t.Text, t.TextMuted = p.line, p.text, p.muted
+	t.Accent, t.AccentText, t.Focus = p.accent, p.accentText, p.accent
+	t.Danger = p.danger
+	t.Radius, t.FontSize = radius, fontSize
+	return &t
 }
 
 func icon(body string) *ui.SVG {
@@ -48,48 +97,11 @@ var (
 	icVault     = icon(`<path d="M4 4h16v16H4Z"/><circle cx="12" cy="12" r="3"/><path d="M12 9V6M12 18v-3"/>`)
 	icGraph     = icon(`<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.4 7.6 15.5 6.4M7.2 9.2l3.6 6.6M16.9 8.3l-3.7 7.4"/>`)
 	icGear      = icon(`<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>`)
-	icCommand   = icon(`<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/>`)
+	// The Commands icon is a search glass, not ⌘: the Mac key's glyph means
+	// nothing on Linux and Windows (UI-013).
+	icCommand = icon(`<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>`)
+	icAlert   = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>`)
 )
-
-func fullScreenHint() string {
-	if runtime.GOOS == "darwin" {
-		return "⌃⌘F"
-	}
-	return "F11"
-}
-
-func keyHint(k string) string {
-	if runtime.GOOS == "darwin" {
-		return "⌘" + k
-	}
-	return "Ctrl+" + k
-}
-
-func iconButton(c *ui.Context, p pal, ic *ui.SVG, label string, on bool, fn func()) ui.Element {
-	b := ui.ButtonBase(c).Size(28, 28).Center().Radius(6).Label(label).Tooltip(label).TextColor(p.muted).Shrink(0)
-	switch {
-	case on:
-		b.Background(p.sel).TextColor(p.accent)
-	case b.Hovered():
-		b.Background(p.hover).TextColor(p.text)
-	}
-	b.OnClick(fn).Children(func() { ui.Icon(c, ic).FontSize(17) })
-	return b
-}
-
-func textButton(c *ui.Context, p pal, label string, primary bool, fn func()) ui.Element {
-	b := ui.ButtonBase(c).Height(30).Padding(0, 12).Radius(6).Label(label).Border(1, p.line).TextColor(p.text)
-	if primary {
-		b.Background(p.accent).TextColor(ui.Hex("#ffffff")).Border(0, p.accent)
-	} else if b.Hovered() {
-		b.Background(p.hover)
-	}
-	if b.FocusVisible() {
-		b.Border(2, p.accent)
-	}
-	b.OnClick(fn).Children(func() { ui.Text(c, label).FontSize(13) })
-	return b
-}
 
 func sectionTitle(c *ui.Context, p pal, s string) ui.Element {
 	return ui.Text(c, s).FontSize(11).FontWeight(700).TextColor(p.muted).LetterSpacing(0.5).SingleLine()

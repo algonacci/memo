@@ -100,30 +100,3 @@ func main() {
 		log.Fatal(err)
 	}
 }
-
-func (a *app) menu() *mygo.Menu {
-	item := func(label, accel, id string) *mygo.MenuItem {
-		return &mygo.MenuItem{Label: label, Accelerator: accel, Click: func(*mygo.MenuItem, *mygo.Window) { a.host.Update(func() { a.run(id) }) }}
-	}
-	return mygo.NewMenu([]*mygo.MenuItem{
-		{Role: mygo.RoleAppMenu},
-		{Label: "File", Submenu: []*mygo.MenuItem{
-			item("New Note", "CmdOrCtrl+N", "new"),
-			item("Daily Note", "CmdOrCtrl+D", "daily"),
-			item("Open Note…", "CmdOrCtrl+O", "switcher"),
-			item("Open Folder as Vault…", "", "vault"),
-			item("Close Tab", "CmdOrCtrl+W", "close"),
-		}},
-		{Role: mygo.RoleEditMenu},
-		{Label: "View", Submenu: []*mygo.MenuItem{
-			{Label: "Command Palette…", Accelerator: "CmdOrCtrl+P", Click: func(*mygo.MenuItem, *mygo.Window) { a.host.Update(a.openPalette) }},
-			item("Toggle Edit / Preview", "CmdOrCtrl+E", "toggle"),
-			item("Graph View", "CmdOrCtrl+G", "graph"),
-			item("Search in All Notes", "CmdOrCtrl+Shift+F", "search"),
-			item("Keyboard Shortcuts", "CmdOrCtrl+/", "help"),
-			mygo.Separator(),
-			{Role: mygo.RoleToggleFullScreen},
-		}},
-		{Role: mygo.RoleWindowMenu},
-	})
-}

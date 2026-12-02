@@ -114,12 +114,12 @@ func (a *app) followLink(target, subpath, from string) {
 	r := a.ix.Resolve(target, from)
 	if !r.OK {
 		if vault.IsImage(target) {
-			a.message = "No file " + target
+			a.err = "No file " + target
 			return
 		}
 		name := path.Base(strings.ReplaceAll(target, `\`, "/"))
 		if msg := invalidName(strings.TrimSuffix(name, ".md")); msg != "" {
-			a.message = msg
+			a.err = msg
 			return
 		}
 		if !vault.IsNote(name) {
@@ -165,7 +165,7 @@ func (a *app) goToSubpath(d *doc, subpath string) {
 		}
 	}
 	if line < 0 {
-		a.message = "No " + subpath + " in " + d.path
+		a.err = "No " + subpath + " in " + d.path
 		return
 	}
 	a.goToLine(d, line)
@@ -200,15 +200,7 @@ func linkAt(text string, off int) (vault.Link, bool) {
 // Cmd+click on a link to follow it, and app shortcuts kept from the
 // editor's own bindings.
 func (a *app) setupEditor(d *doc) {
-	d.st.Bindings = []editor.Binding{
-		{Mods: ui.Cmd, Key: ui.KeyO, Command: editor.NoCommand},
-		{Mods: ui.Cmd, Key: ui.KeyP, Command: editor.NoCommand},
-		{Mods: ui.Cmd, Key: ui.KeyD, Command: editor.NoCommand},
-		{Mods: ui.Cmd, Key: ui.KeyE, Command: editor.NoCommand},
-		{Mods: ui.Cmd, Key: ui.KeyG, Command: editor.NoCommand},
-		{Mods: ui.Cmd, Key: ui.KeyN, Command: editor.NoCommand},
-		{Mods: ui.Cmd, Key: ui.KeyW, Command: editor.NoCommand},
-	}
+	d.st.Bindings = editorBindings
 	d.st.OnDefinition = func(off int) {
 		if l, ok := linkAt(d.buf.String(), off); ok {
 			a.followLink(l.Target, l.Subpath, d.path)
@@ -288,7 +280,7 @@ func (a *app) renameTo(from, to string) {
 	}
 	a.saveAllNow()
 	if a.ix.Notes[to] != nil || a.ix.Dirs[to] || a.ix.Images[to] {
-		a.message = to + " already exists"
+		a.err = to + " already exists"
 		return
 	}
 	res, err := a.v.MoveWithLinks(a.ix, from, to)
@@ -309,12 +301,13 @@ func (a *app) renameTo(from, to string) {
 	if a.open[from] {
 		a.open[to] = true
 	}
-	a.message = "Renamed to " + path.Base(to)
+	a.toast = "Renamed to " + path.Base(to)
 	if n := len(res.Updated); n > 0 {
-		a.message += " · links updated in " + plural(n, "note")
+		a.toast += " · links updated in " + plural(n, "note")
 	}
 	if n := len(res.Skipped); n > 0 {
-		a.message += " · " + plural(n, "note") + " changed on disk, not updated: " + strings.Join(res.Skipped, ", ")
+		// Links left pointing at the old name need the user: not a toast.
+		a.err = plural(n, "note") + " changed on disk, links not updated: " + strings.Join(res.Skipped, ", ")
 	}
 	a.reloadIndexNow()
 	for _, d := range a.tabs {
@@ -380,13 +373,13 @@ func (a *app) trashPath(p string) {
 	}
 	a.active = min(a.active, len(a.tabs)-1)
 	a.ix.Remove(p)
-	a.message = "Moved " + path.Base(p) + " to the trash"
+	a.toast = "Moved " + path.Base(p) + " to the trash"
 	a.rememberTabs()
 }
 
 func (a *app) newFolderIn(dir, name string) {
 	if msg := invalidName(name); msg != "" {
-		a.message = msg
+		a.err = msg
 		return
 	}
 	p := joinRel(dir, strings.TrimSpace(name))

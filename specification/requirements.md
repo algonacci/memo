@@ -40,7 +40,7 @@ dua Mac).
 5. Panel kanan: **backlinks** (catatan lain yang me-link ke catatan aktif)
    dan **outline** (heading).
 6. Ctrl/Cmd+O: quick switcher (cari nama catatan, fuzzy). Ctrl/Cmd+Shift+F:
-   cari teks di seluruh vault. Ctrl/Cmd+P: command palette.
+   cari teks di seluruh vault. Ctrl/Cmd+K (atau Ctrl/Cmd+P): command palette.
 7. Toggle preview Markdown (render native) atau split edit|preview.
 8. `#tag` di isi catatan terdeteksi; panel tag menampilkan daftar tag dan
    catatan per tag.

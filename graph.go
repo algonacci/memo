@@ -128,8 +128,15 @@ func (a *app) runLayout(gp *graphPane) {
 		return ""
 	}
 	iters := max(1, min(20, 40000/(len(ids)+1)))
+	reduce := a.reduceMotion
 	go func() {
 		out := relax(pos, edges, pinned, temp, iters)
+		temp *= math.Pow(0.96, float64(iters))
+		// Under Reduce Motion the layout settles here and shows once (UI-007).
+		for reduce && temp >= 0.5 {
+			out = relax(out, edges, pinned, temp, iters)
+			temp *= math.Pow(0.96, float64(iters))
+		}
 		a.host.Update(func() {
 			gp.running = false
 			if gen != gp.gen || a.closed {
@@ -141,7 +148,7 @@ func (a *app) runLayout(gp *graphPane) {
 					gp.pos[id] = out[i]
 				}
 			}
-			gp.temp = temp * math.Pow(0.96, float64(iters))
+			gp.temp = temp
 			if !gp.userView {
 				gp.fit()
 			}
@@ -174,7 +181,7 @@ func (gp *graphPane) world(x, y float32) vec {
 	return vec{(float64(x-gp.w/2) - gp.panX) / gp.zoom, (float64(y-gp.h/2) - gp.panY) / gp.zoom}
 }
 
-func radius(n vault.GraphNode, zoom float64) float32 {
+func nodeRadius(n vault.GraphNode, zoom float64) float32 {
 	r := 3 + 1.6*math.Sqrt(float64(n.Degree))
 	return float32(math.Min(r, 14) * math.Max(0.6, math.Min(zoom, 2)))
 }
@@ -185,7 +192,7 @@ func (gp *graphPane) nodeAt(x, y float32) int {
 	for i, n := range gp.g.Nodes {
 		sx, sy := gp.screen(gp.pos[n.ID])
 		d := float32(math.Hypot(float64(sx-x), float64(sy-y)))
-		if d <= radius(n, gp.zoom)+4 && d < bestD {
+		if d <= nodeRadius(n, gp.zoom)+4 && d < bestD {
 			best, bestD = i, d
 		}
 	}
@@ -334,7 +341,7 @@ func (a *app) drawGraph(c *ui.Context, p pal, gp *graphPane, filter string, curr
 			if x < r.X-20 || y < r.Y-20 || x > r.X+r.W+20 || y > r.Y+r.H+20 {
 				continue
 			}
-			rad := radius(n, gp.zoom)
+			rad := nodeRadius(n, gp.zoom)
 			col := p.muted
 			switch n.Kind {
 			case vault.NodeGhost:
@@ -397,7 +404,7 @@ func (a *app) graphView(c *ui.Context, p pal) {
 			ui.Text(c, "Graph").FontSize(13).FontWeight(700).TextColor(p.text)
 			ui.Box(c).Width(6)
 			seg := func(label string, on bool, fn func()) {
-				b := ui.ButtonBase(c).Height(26).Padding(0, 10).Radius(6).Label(label).TextColor(p.muted)
+				b := ui.ButtonBase(c).Height(26).Padding(0, 10).Radius(radius).Label(label).TextColor(p.muted)
 				if on {
 					b.Background(p.sel).TextColor(p.accent)
 				} else if b.Hovered() {
@@ -407,20 +414,20 @@ func (a *app) graphView(c *ui.Context, p pal) {
 			}
 			seg("Global", !a.prefs.Graph.Local, func() { a.setGraph(func(g *graphPrefs) { g.Local = false }) })
 			seg("Local", a.prefs.Graph.Local, func() { a.setGraph(func(g *graphPrefs) { g.Local = true }) })
-			ui.TextInput(c, &a.graphFilter).Placeholder("Filter nodes…").Label("Filter graph").Width(200)
+			ui.TextInput(c, &a.graphFilter).Bind(&a.graphFilterField).Placeholder("Filter nodes…").Label("Filter graph").Width(200)
 			ui.Spacer(c)
 			ui.Text(c, plural(len(a.fullGraph.g.Nodes), "node")+" · "+plural(len(a.fullGraph.g.Edges), "link")).FontSize(11).TextColor(p.muted)
-			fit := ui.ButtonBase(c).Height(26).Padding(0, 10).Radius(6).Label("Fit").TextColor(p.muted)
+			fit := ui.ButtonBase(c).Height(26).Padding(0, 10).Radius(radius).Label("Fit").TextColor(p.muted)
 			if fit.Hovered() {
 				fit.Background(p.hover)
 			}
 			fit.OnClick(func() { a.fullGraph.userView = false; a.fullGraph.fit() }).Children(func() { ui.Text(c, "Fit").FontSize(12) })
-			gear := ui.ButtonBase(c).Size(28, 28).Center().Radius(6).Label("Graph settings").Tooltip("Graph settings").TextColor(p.muted)
+			gear := ui.ButtonBase(c).Size(iconButtonSize, iconButtonSize).Center().Radius(radius - 2).Label("Graph settings").Tooltip("Graph settings").TextColor(p.muted)
 			if gear.Hovered() {
 				gear.Background(p.hover)
 			}
 			gear.PopoverMenuButton(a.graphMenu).Children(func() { ui.Icon(c, icGear).FontSize(17) })
-			iconButton(c, p, icClose, "Close graph (Esc)", false, func() { a.graphOpen = false })
+			iconButton(c, p, icClose, "Close graph", "Esc", false, func() { a.graphOpen = false })
 		})
 		ui.Box(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
 			a.drawGraph(c, p, a.fullGraph, a.graphFilter, cur, false)
@@ -479,7 +486,7 @@ func (a *app) miniGraph(c *ui.Context, p pal, cur string) {
 	ui.Row(c).FillWidth().Padding(0, 6, 4, 6).Children(func() {
 		sectionTitle(c, p, "LOCAL GRAPH")
 		ui.Spacer(c)
-		b := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(4).Label("Open full graph").Tooltip("Open graph (" + keyHint("G") + ")").TextColor(p.muted)
+		b := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(4).Label("Open full graph").Tooltip("Open graph (" + ui.ShortcutText(ui.Cmd, ui.KeyG) + ")").TextColor(p.muted)
 		if b.Hovered() {
 			b.Background(p.hover)
 		}

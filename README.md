@@ -27,7 +27,7 @@ yang sama tetap bisa dibuka di Obsidian. Scope dan aturan: lihat
 - Panel tag (`#tag` dan `tags:` di frontmatter); `aliases:` ikut dipakai
   untuk resolusi link.
 - Quick switcher (`Ctrl/Cmd+O`), cari di semua catatan (`Ctrl/Cmd+Shift+F`),
-  command palette (`Ctrl/Cmd+P`), daily note (`Ctrl/Cmd+D`).
+  command palette (`Ctrl/Cmd+K`, `Ctrl/Cmd+P` tetap jalan), daily note (`Ctrl/Cmd+D`).
 - Perubahan file dari luar (editor lain, `git pull`) diikuti; kalau ada edit
   lokal yang belum tersimpan, Memo bertanya dulu, tidak menimpa diam-diam.
 - Tema System / Light / Dark (menu vault di kiri atas atau command palette).
@@ -40,13 +40,14 @@ sendiri disimpan di folder config user, bukan di vault.
 | Tombol | Aksi |
 |---|---|
 | Ctrl/Cmd+O | Quick switcher (cari / buat catatan) |
-| Ctrl/Cmd+P | Command palette |
+| Ctrl/Cmd+K / Ctrl/Cmd+P | Command palette (juga tombol cari di kanan header) |
 | Ctrl/Cmd+N | Catatan baru |
 | Ctrl/Cmd+D | Daily note `YYYY-MM-DD.md` |
 | Ctrl/Cmd+E | Edit ↔ preview |
 | Ctrl/Cmd+G | Graph view |
+| Ctrl/Cmd+F | Cari di tampilan aktif (editor, filter graph, atau panel cari) |
 | Ctrl/Cmd+Shift+F | Cari di semua catatan |
-| Ctrl/Cmd+\\ / Ctrl/Cmd+Shift+\\ | Sidebar kiri / kanan |
+| Ctrl/Cmd+B atau Ctrl/Cmd+\\ / Ctrl/Cmd+Shift+\\ | Sidebar kiri / kanan |
 | Ctrl/Cmd+W | Tutup tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Tab berikut / sebelum |
 | F2 | Rename |

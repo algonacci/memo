@@ -12,10 +12,22 @@ import (
 )
 
 func (a *app) view(c *ui.Context) {
-	p := palette(c.Theme())
+	p := paletteFor(isDark(c, a.prefs.Theme))
+	c.SetTheme(appTheme(p))
+	a.reduceMotion = c.Preferences().ReduceMotion
 	a.shortcuts(c)
+	// A success shows once as a toast; the view only hands it to MyGo.
+	if a.toast != "" {
+		c.Toast(a.toast)
+		a.toast = ""
+	}
 	ui.Column(c).Fill().Background(p.bg).Children(func() {
 		a.titlebar(c, p)
+		if a.err != "" {
+			ui.Row(c).FillWidth().Padding(8, 12).Children(func() {
+				errorBanner(c, p, a.err, nil, func() { a.err = "" })
+			})
+		}
 		if a.v == nil {
 			a.welcome(c, p)
 			return
@@ -39,9 +51,9 @@ func (a *app) titlebar(c *ui.Context, p pal) {
 	header(c).Gap(4).Background(p.bar).BorderWidth(0, 0, 1, 0).BorderColor(p.line).Children(func() {
 		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Children(func() {
 			if a.v != nil {
-				iconButton(c, p, icLeft, "Toggle left sidebar", a.left, func() { a.left = !a.left; a.savePrefs() })
+				iconButton(c, p, icLeft, "Toggle left sidebar", ui.ShortcutText(ui.Cmd, ui.KeyB), a.left, func() { a.run("left") })
 			}
-			vb := ui.ButtonBase(c).Height(28).Padding(0, 8).Gap(6).Radius(6).Label("Vaults").Tooltip("Switch vault").TextColor(p.text).MinWidth(0)
+			vb := ui.ButtonBase(c).Height(controlHeight).Padding(0, 8).Gap(6).Radius(radius).Label("Vaults").Tooltip("Switch vault").TextColor(p.text).MinWidth(0)
 			if vb.Hovered() {
 				vb.Background(p.hover)
 			}
@@ -55,27 +67,29 @@ func (a *app) titlebar(c *ui.Context, p pal) {
 			})
 		})
 		if a.v != nil {
-			sb := ui.ButtonBase(c).Width(min(420, max(160, w*0.34))).Height(26).Padding(0, 10).Gap(6).Radius(6).
-				Border(1, p.line).Background(p.panel).Label("Quick switcher").Tooltip("Open note (" + keyHint("O") + ")").FocusRing(false).Shrink(1).MinWidth(0)
+			switchKey := ui.ShortcutText(ui.Cmd, ui.KeyO)
+			sb := ui.ButtonBase(c).Width(min(420, max(160, w*0.34))).Height(controlHeight).Padding(0, 10).Gap(6).Radius(radius).
+				Border(1, p.line).Background(p.panel).Label("Quick switcher").Tooltip("Open note (" + switchKey + ")").FocusRing(false).Shrink(1).MinWidth(0)
 			if sb.Hovered() {
 				sb.Background(p.hover)
 			}
 			sb.OnClick(a.openSwitcher).Children(func() {
 				ui.Icon(c, icSearch).FontSize(14).TextColor(p.muted).Shrink(0)
 				ui.Text(c, "Search notes…").FontSize(12).TextColor(p.muted).SingleLine().MinWidth(0).Grow(1)
-				ui.Text(c, keyHint("O")).FontSize(11).TextColor(p.faint).Shrink(0)
+				ui.Text(c, switchKey).FontSize(11).TextColor(p.faint).Shrink(0)
 			})
 		}
 		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(2).Justify(ui.End).Children(func() {
-			if a.v == nil {
-				return
+			if a.v != nil {
+				modeKey := ui.ShortcutText(ui.Cmd, ui.KeyE)
+				iconButton(c, p, icEdit, "Edit", modeKey, a.mode == modeEdit, func() { a.setMode(modeEdit) })
+				iconButton(c, p, icSplit, "Edit and preview", "", a.mode == modeSplit, func() { a.setMode(modeSplit) })
+				iconButton(c, p, icEye, "Preview", modeKey, a.mode == modePreview, func() { a.setMode(modePreview) })
+				ui.Box(c).Width(8)
+				iconButton(c, p, icGraph, "Graph view", ui.ShortcutText(ui.Cmd, ui.KeyG), a.graphOpen, a.toggleGraph)
+				iconButton(c, p, icRight, "Toggle right sidebar", ui.ShortcutText(ui.Cmd|ui.Shift, ui.KeyBackslash), a.right, func() { a.run("right") })
 			}
-			iconButton(c, p, icEdit, "Edit ("+keyHint("E")+")", a.mode == modeEdit, func() { a.setMode(modeEdit) })
-			iconButton(c, p, icSplit, "Edit and preview", a.mode == modeSplit, func() { a.setMode(modeSplit) })
-			iconButton(c, p, icEye, "Preview ("+keyHint("E")+")", a.mode == modePreview, func() { a.setMode(modePreview) })
-			ui.Box(c).Width(8)
-			iconButton(c, p, icGraph, "Graph view ("+keyHint("G")+")", a.graphOpen, a.toggleGraph)
-			iconButton(c, p, icRight, "Toggle right sidebar", a.right, func() { a.right = !a.right; a.savePrefs() })
+			iconButton(c, p, icCommand, "Commands", paletteKey.text(), a.palette.Open, a.openPalette)
 		})
 	})
 }
@@ -130,14 +144,14 @@ func (a *app) welcome(c *ui.Context, p pal) {
 		ui.Icon(c, icVault).FontSize(48).TextColor(p.accent)
 		ui.Text(c, "Memo").FontSize(26).FontWeight(700).TextColor(p.text)
 		ui.Text(c, "Notes as plain Markdown files in a folder, linked with [[wikilinks]].").FontSize(14).TextColor(p.muted).Wrap().TextAlign(ui.Center)
-		textButton(c, p, "Open folder as vault", true, a.pickVault).AutoFocus()
+		button(c, p, primary, "Open folder as vault", a.pickVault).AutoFocus()
 		if len(a.prefs.Recent) > 0 {
 			ui.Box(c).Height(8)
 			sectionTitle(c, p, "RECENT VAULTS")
 			ui.Column(c).Width(420).Gap(2).Children(func() {
 				for _, r := range a.prefs.Recent {
 					c.Key(r)
-					b := ui.ButtonBase(c).FillWidth().Padding(6, 10).Radius(6).Justify(ui.Start).Label("Open vault " + r).Column().Gap(2)
+					b := ui.ButtonBase(c).FillWidth().Padding(6, 10).Radius(radius).Justify(ui.Start).Label("Open vault " + r).Column().Gap(2)
 					if b.Hovered() || b.FocusVisible() {
 						b.Background(p.hover)
 					}
@@ -162,14 +176,14 @@ func (a *app) welcome(c *ui.Context, p pal) {
 func (a *app) leftPanel(c *ui.Context, p pal) {
 	ui.Column(c).Width(260).Shrink(0).MinHeight(0).Background(p.panel).BorderWidth(0, 1, 0, 0).BorderColor(p.line).Children(func() {
 		ui.Row(c).Height(36).FillWidth().Padding(0, 6).Gap(2).Children(func() {
-			iconButton(c, p, icFiles, "Files", a.side == sideFiles, func() { a.side = sideFiles })
-			iconButton(c, p, icSearch, "Search ("+keyHint("Shift+F")+")", a.side == sideSearch, func() { a.side = sideSearch })
-			iconButton(c, p, icTag, "Tags", a.side == sideTags, func() { a.side = sideTags })
+			iconButton(c, p, icFiles, "Files", "", a.side == sideFiles, func() { a.side = sideFiles })
+			iconButton(c, p, icSearch, "Search", ui.ShortcutText(ui.Cmd|ui.Shift, ui.KeyF), a.side == sideSearch, func() { a.side = sideSearch })
+			iconButton(c, p, icTag, "Tags", "", a.side == sideTags, func() { a.side = sideTags })
 			ui.Spacer(c)
 			if a.side == sideFiles {
-				iconButton(c, p, icNewNote, "New note ("+keyHint("N")+")", false, func() { a.newNoteIn(a.targetDir()) })
-				iconButton(c, p, icNewFolder, "New folder", false, func() { a.startNewFolder(a.targetDir()) })
-				iconButton(c, p, icCalendar, "Today's daily note ("+keyHint("D")+")", false, a.dailyNote)
+				iconButton(c, p, icNewNote, "New note", ui.ShortcutText(ui.Cmd, ui.KeyN), false, func() { a.newNoteIn(a.targetDir()) })
+				iconButton(c, p, icNewFolder, "New folder", "", false, func() { a.startNewFolder(a.targetDir()) })
+				iconButton(c, p, icCalendar, "Today's daily note", ui.ShortcutText(ui.Cmd, ui.KeyD), false, a.dailyNote)
 			}
 		})
 		switch a.side {
@@ -245,7 +259,7 @@ func (a *app) filesPanel(c *ui.Context, p pal) {
 	scroll.Children(func() {
 		ui.Column(c).FillWidth().Padding(2, 6, 24, 6).Children(func() {
 			if len(kids[""]) == 0 {
-				ui.Text(c, "No notes yet. Double-click here or press "+keyHint("N")+".").FontSize(12).TextColor(p.muted).Wrap().Padding(8)
+				ui.Text(c, "No notes yet. Double-click here or press "+ui.ShortcutText(ui.Cmd, ui.KeyN)+".").FontSize(12).TextColor(p.muted).Wrap().Padding(8)
 			}
 			for _, it := range kids[""] {
 				a.treeRow(c, p, kids, it, 0)
@@ -261,7 +275,7 @@ func (a *app) treeRow(c *ui.Context, p pal, kids map[string][]treeItem, it treeI
 		name = strings.TrimSuffix(name, path.Ext(name))
 	}
 	cur := a.cur()
-	b := ui.ButtonBase(c).Height(26).FillWidth().Justify(ui.Start).Padding(0, 6, 0, float32(4+depth*14)).Gap(4).Radius(5).
+	b := ui.ButtonBase(c).Height(26).FillWidth().Justify(ui.Start).Padding(0, 6, 0, float32(4+depth*14)).Gap(4).Radius(radius).
 		Label(map[bool]string{true: "Folder ", false: "Note "}[it.dir] + it.path).Tooltip(it.path).FocusRing(false)
 	switch {
 	case cur != nil && cur.path == it.path:
@@ -375,7 +389,7 @@ func (a *app) searchPanel(c *ui.Context, p pal) {
 				if h.Line < 0 {
 					continue
 				}
-				b := ui.ButtonBase(c).FillWidth().Justify(ui.Start).Padding(3, 6, 3, 14).Radius(5).Label("Result " + h.Path + ":" + itoa(h.Line+1)).FocusRing(false)
+				b := ui.ButtonBase(c).FillWidth().Justify(ui.Start).Padding(3, 6, 3, 14).Radius(radius).Label("Result " + h.Path + ":" + itoa(h.Line+1)).FocusRing(false)
 				if b.Hovered() {
 					b.Background(p.hover)
 				}
@@ -401,7 +415,7 @@ func (a *app) tagsPanel(c *ui.Context, p pal) {
 			for _, t := range tags {
 				c.Key(t.Tag)
 				open := a.open["#"+t.Tag]
-				b := ui.ButtonBase(c).Height(26).FillWidth().Justify(ui.Start).Padding(0, 8, 0, 4).Gap(4).Radius(5).Label("Tag #" + t.Tag).FocusRing(false)
+				b := ui.ButtonBase(c).Height(26).FillWidth().Justify(ui.Start).Padding(0, 8, 0, 4).Gap(4).Radius(radius).Label("Tag #" + t.Tag).FocusRing(false)
 				if b.Hovered() {
 					b.Background(p.hover)
 				}
@@ -426,7 +440,7 @@ func (a *app) tagsPanel(c *ui.Context, p pal) {
 
 func (a *app) noteLink(c *ui.Context, p pal, n string, indent float32) {
 	c.Key(n)
-	b := ui.ButtonBase(c).Height(24).FillWidth().Justify(ui.Start).Padding(0, 6, 0, indent).Radius(5).Label("Open " + n).Tooltip(n).FocusRing(false)
+	b := ui.ButtonBase(c).Height(24).FillWidth().Justify(ui.Start).Padding(0, 6, 0, indent).Radius(radius).Label("Open " + n).Tooltip(n).FocusRing(false)
 	if b.Hovered() {
 		b.Background(p.hover)
 	}
@@ -447,7 +461,8 @@ func (a *app) workspace(c *ui.Context, p pal) {
 	if d == nil {
 		ui.Column(c).Grow(1).FillWidth().Center().Gap(10).Children(func() {
 			ui.Text(c, "No note open").FontSize(16).TextColor(p.muted)
-			ui.Text(c, keyHint("O")+" open a note · "+keyHint("N")+" new note · "+keyHint("D")+" daily note · "+keyHint("P")+" commands").FontSize(12).TextColor(p.faint)
+			k := func(key ui.Key) string { return ui.ShortcutText(ui.Cmd, key) }
+			ui.Text(c, k(ui.KeyO)+" open a note · "+k(ui.KeyN)+" new note · "+k(ui.KeyD)+" daily note · "+paletteKey.text()+" commands").FontSize(12).TextColor(p.faint)
 		})
 		return
 	}
@@ -474,7 +489,7 @@ func (a *app) tabStrip(c *ui.Context, p pal) {
 			for i, d := range a.tabs {
 				c.Key(d.path)
 				name := strings.TrimSuffix(path.Base(d.path), ".md")
-				t := ui.ButtonBase(c).Height(28).Padding(0, 4, 0, 10).Gap(4).Radius(6).Label("Tab " + name).Tooltip(d.path).FocusRing(false).MaxWidth(220)
+				t := ui.ButtonBase(c).Height(28).Padding(0, 4, 0, 10).Gap(4).Radius(radius).Label("Tab " + name).Tooltip(d.path).FocusRing(false).MaxWidth(220)
 				switch {
 				case i == a.active:
 					t.Background(p.bg).Border(1, p.line)
@@ -503,7 +518,7 @@ func (a *app) tabStrip(c *ui.Context, p pal) {
 						mark = "●"
 					}
 					ui.Text(c, mark).FontSize(9).TextColor(p.muted).Shrink(0)
-					x := ui.ButtonBase(c).Size(18, 18).Center().Radius(4).Label("Close " + name).TextColor(p.muted).FocusRing(false)
+					x := ui.ButtonBase(c).Size(18, 18).Center().Radius(4).Label("Close " + name).Tooltip("Close " + name).TextColor(p.muted)
 					if x.Hovered() {
 						x.Background(p.hover)
 					}
@@ -532,8 +547,8 @@ func (a *app) conflictBar(c *ui.Context, p pal, d *doc) {
 	}
 	ui.Row(c).FillWidth().Padding(8, 12).Gap(8).Background(p.panel).BorderWidth(0, 0, 1, 0).BorderColor(p.warn).Children(func() {
 		ui.Text(c, msg).FontSize(12).TextColor(p.warn).Wrap().Grow(1).MinWidth(0)
-		textButton(c, p, disk, false, func() { a.resolveConflict(d, "disk") })
-		textButton(c, p, mine, true, func() { a.resolveConflict(d, "mine") })
+		button(c, p, secondary, disk, func() { a.resolveConflict(d, "disk") })
+		button(c, p, primary, mine, func() { a.resolveConflict(d, "mine") })
 	})
 }
 
@@ -579,7 +594,7 @@ func (a *app) rightPanel(c *ui.Context, p pal) {
 						a.noteLink(c, p, bl.From, 6)
 					}
 					snippet := a.lineOf(bl.From, bl.Link.Line)
-					b := ui.ButtonBase(c).FillWidth().Justify(ui.Start).Padding(2, 6, 4, 14).Radius(5).Label("Backlink in " + bl.From).FocusRing(false)
+					b := ui.ButtonBase(c).FillWidth().Justify(ui.Start).Padding(2, 6, 4, 14).Radius(radius).Label("Backlink in " + bl.From).FocusRing(false)
 					if b.Hovered() {
 						b.Background(p.hover)
 					}
@@ -603,7 +618,7 @@ func (a *app) rightPanel(c *ui.Context, p pal) {
 				}
 				for i, h := range heads {
 					c.Key("h" + itoa(i))
-					b := ui.ButtonBase(c).Height(24).FillWidth().Justify(ui.Start).Padding(0, 6, 0, float32(6+(h.Level-1)*12)).Radius(5).Label("Heading " + h.Text).FocusRing(false)
+					b := ui.ButtonBase(c).Height(24).FillWidth().Justify(ui.Start).Padding(0, 6, 0, float32(6+(h.Level-1)*12)).Radius(radius).Label("Heading " + h.Text).FocusRing(false)
 					if b.Hovered() {
 						b.Background(p.hover)
 					}

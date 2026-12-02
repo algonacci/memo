@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/algonacci/memo/vault"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/command"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 )
@@ -70,16 +72,20 @@ type app struct {
 	stopWatch               func()
 	rescanning, rescanAgain bool
 
-	open    map[string]bool // expanded folders
-	sel     string          // selected tree row
-	tabs    []*doc
-	active  int
-	mode    string
-	left    bool
-	side    string
-	right   bool
-	message string
-	closed  bool
+	open   map[string]bool // expanded folders
+	sel    string          // selected tree row
+	tabs   []*doc
+	active int
+	mode   string
+	left   bool
+	side   string
+	right  bool
+	// message is the status bar's state (indexing, note count); err shows
+	// in a banner until dismissed (UI-006); toast is a success the next
+	// frame shows once.
+	message, err, toast string
+	closed              bool
+	reduceMotion        bool
 
 	search struct {
 		query string
@@ -94,12 +100,8 @@ type app struct {
 		sel     int
 		createN bool
 	}
-	palette struct {
-		open  bool
-		query string
-		sel   int
-	}
-	rename struct {
+	palette command.State
+	rename  struct {
 		open bool
 		from string
 		name string
@@ -119,13 +121,16 @@ type app struct {
 
 	graphOpen   bool
 	graphFilter string
-	fullGraph   *graphPane
-	mini        *graphPane
-	focusE      bool // give the active editor the keyboard next frame
+	// graphFilterField is the graph's filter input, for Cmd+F.
+	graphFilterField ui.Handle
+	fullGraph        *graphPane
+	mini             *graphPane
+	focusE           bool // give the active editor the keyboard next frame
 }
 
 func newApp(h host, store *prefsStore, p prefs) *app {
 	a := &app{host: h, store: store, prefs: p, open: map[string]bool{}, mode: modePreview, left: !p.HideLeft, right: !p.HideRight, side: sideFiles, fullGraph: newPane(), mini: newPane()}
+	a.palette = command.State{Label: "Commands", Placeholder: "Search commands…", EmptyText: "No matching commands"}
 	return a
 }
 
@@ -138,7 +143,7 @@ func (a *app) cur() *doc {
 
 func (a *app) report(err error) {
 	if err != nil {
-		a.message = "Error: " + err.Error()
+		a.err = err.Error()
 	}
 }
 
@@ -536,7 +541,8 @@ func (a *app) background(work func(ctx context.Context) func()) {
 	}()
 }
 
-// themeFor follows the user's choice over the system's appearance.
+// setTheme saves the choice and gives it to the native menus and dialogs
+// (UI-002); the view draws in it from the next frame.
 func (a *app) setTheme(t string) {
 	a.prefs.Theme = t
 	a.host.SetAppearance(t)

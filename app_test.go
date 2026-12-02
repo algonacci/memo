@@ -376,7 +376,7 @@ func TestFullScreenKeyAndHelp(t *testing.T) {
 		t.Fatal("the fullscreen command did not toggle full screen")
 	}
 	tt.Key(ui.Cmd, ui.KeySlash)
-	if !tt.HasText("Enter or exit full screen") || !tt.HasText(fullScreenHint()) {
+	if !tt.HasText("Enter or exit full screen") || !tt.HasText(fullScreenKey().text()) {
 		t.Fatal("help does not list full screen")
 	}
 }
